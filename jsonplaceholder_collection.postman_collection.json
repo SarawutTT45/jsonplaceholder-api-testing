@@ -1,0 +1,746 @@
+{
+  "info": {
+    "_postman_id": "92d116c6-81a2-4150-9888-5a521b4c76e5",
+    "name": "JSONPlaceholder \u2014 API Testing Portfolio",
+    "description": "**API testing portfolio by Sarawut Kongsuchart.**\n\nComprehensive functional & non-functional test coverage for [JSONPlaceholder](https://jsonplaceholder.typicode.com) \u2014 a free, auth-less REST API used widely for QA practice.\n\n### Coverage\n- **Posts CRUD** \u2014 GET/POST/PUT/PATCH/DELETE with positive & negative cases (incl. 404)\n- **Filtering & Relationships** \u2014 query params (?postId=) and nested paths (/posts/1/comments)\n- **Users** \u2014 schema + deeply nested fields (address.geo, company)\n- **Non-Functional** \u2014 large-payload response time, strict type validation\n\n### How to run\n1. Import this collection and the matching environment.\n2. Select environment **JSONPlaceholder \u2014 Sandbox** (top-right).\n3. Click **Run** in Postman, or use Newman:\n   ```sh\n   newman run jsonplaceholder_collection.postman_collection.json \\\n          -e jsonplaceholder_environment.postman_environment.json \\\n          -r cli,htmlextra\n   ```\n\nNo API key required.\n",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Posts \u2014 CRUD",
+      "description": "Full CRUD coverage on /posts with positive and negative paths.",
+      "item": [
+        {
+          "name": "GET \u2014 List posts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/posts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "posts"
+              ]
+            },
+            "description": "List all 100 posts. Validates count, schema, response time, and id uniqueness."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "b4eb8c20-3008-4da6-b554-ed3b9936a2c3",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('Response time < 2000ms', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
+                  "",
+                  "pm.test('Content-Type is JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});",
+                  "",
+                  "const posts = pm.response.json();",
+                  "",
+                  "pm.test('Response is an array with exactly 100 posts', () => {",
+                  "    pm.expect(posts).to.be.an('array').with.lengthOf(100);",
+                  "});",
+                  "",
+                  "pm.test('Every post has the required fields with correct types', () => {",
+                  "    posts.forEach(p => {",
+                  "        pm.expect(p).to.include.all.keys('userId', 'id', 'title', 'body');",
+                  "        pm.expect(p.userId).to.be.a('number');",
+                  "        pm.expect(p.id).to.be.a('number');",
+                  "        pm.expect(p.title).to.be.a('string').and.not.empty;",
+                  "        pm.expect(p.body).to.be.a('string').and.not.empty;",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test('All post ids are unique', () => {",
+                  "    const ids = posts.map(p => p.id);",
+                  "    pm.expect(new Set(ids).size).to.eql(ids.length);",
+                  "});",
+                  "",
+                  "// Save the first id for chained requests",
+                  "pm.collectionVariables.set('first_post_id', posts[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET \u2014 Single post (id=1)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/posts/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "posts",
+                "1"
+              ]
+            },
+            "description": "Fetch a single known post."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "d95f87d1-9437-4279-a91f-a57b6f3f739e",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const post = pm.response.json();",
+                  "",
+                  "pm.test('Post id matches requested', () => pm.expect(post.id).to.eql(1));",
+                  "",
+                  "pm.test('Post belongs to userId 1', () => pm.expect(post.userId).to.eql(1));",
+                  "",
+                  "pm.test('Title and body are non-empty strings', () => {",
+                  "    pm.expect(post.title).to.be.a('string').and.not.empty;",
+                  "    pm.expect(post.body).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET \u2014 Non-existent post (id=99999) \u2014 expect 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/posts/99999",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "posts",
+                "99999"
+              ]
+            },
+            "description": "Negative case: requesting a non-existent post id should return 404."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "bcf018c4-38a4-4cb1-b2b5-b9829a3b8736",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404', () => pm.response.to.have.status(404));",
+                  "",
+                  "pm.test('Response body is empty object', () => {",
+                  "    const text = pm.response.text().trim();",
+                  "    pm.expect(text === '{}' || text === '').to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST \u2014 Create new post",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/posts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "posts"
+              ]
+            },
+            "description": "Create a new post. JSONPlaceholder returns 201 with id=101 (mock \u2014 not persisted).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"QA Portfolio Test\",\n  \"body\": \"Created via Postman by Sarawut\",\n  \"userId\": 1\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "0f2db3b6-d85e-4f0c-bf9c-5f6f478946e8",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201 Created', () => pm.response.to.have.status(201));",
+                  "",
+                  "const created = pm.response.json();",
+                  "",
+                  "pm.test('Response echoes the request fields', () => {",
+                  "    pm.expect(created.title).to.eql('QA Portfolio Test');",
+                  "    pm.expect(created.body).to.eql('Created via Postman by Sarawut');",
+                  "    pm.expect(created.userId).to.eql(1);",
+                  "});",
+                  "",
+                  "pm.test('Response includes a generated id', () => {",
+                  "    pm.expect(created).to.have.property('id');",
+                  "    pm.expect(created.id).to.be.a('number');",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('new_post_id', created.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT \u2014 Replace post (id=1)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/posts/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "posts",
+                "1"
+              ]
+            },
+            "description": "Full replacement (PUT).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": 1,\n  \"title\": \"Replaced title\",\n  \"body\": \"Replaced body\",\n  \"userId\": 1\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "9117c765-1420-4b29-b9d4-2cad6a11baa1",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const updated = pm.response.json();",
+                  "",
+                  "pm.test('id remains 1', () => pm.expect(updated.id).to.eql(1));",
+                  "",
+                  "pm.test('All replacement fields are reflected', () => {",
+                  "    pm.expect(updated.title).to.eql('Replaced title');",
+                  "    pm.expect(updated.body).to.eql('Replaced body');",
+                  "    pm.expect(updated.userId).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH \u2014 Partial update (id=1, title only)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/posts/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "posts",
+                "1"
+              ]
+            },
+            "description": "Partial update \u2014 only the title field.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Patched title only\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "92da3f5f-c3d5-4b68-90b4-7339386bff3b",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const patched = pm.response.json();",
+                  "",
+                  "pm.test('Title is updated', () => pm.expect(patched.title).to.eql('Patched title only'));",
+                  "",
+                  "pm.test('Other fields are preserved from the original post', () => {",
+                  "    pm.expect(patched.id).to.eql(1);",
+                  "    pm.expect(patched.userId).to.eql(1);",
+                  "    pm.expect(patched).to.have.property('body').that.is.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE \u2014 Delete post (id=1)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/posts/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "posts",
+                "1"
+              ]
+            },
+            "description": "Delete a post. JSONPlaceholder returns 200 with {} body (mock \u2014 not actually deleted)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "f08088f0-f93e-457d-8772-150b7313b805",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('Response body is an empty object', () => {",
+                  "    pm.expect(pm.response.json()).to.eql({});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Filtering & Relationships",
+      "description": "Query-string filters and nested resource paths.",
+      "item": [
+        {
+          "name": "GET \u2014 Comments filtered by postId (?postId=1)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/comments?postId=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "comments"
+              ],
+              "query": [
+                {
+                  "key": "postId",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Filter comments by query parameter. JSONPlaceholder returns exactly 5 comments per post."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "f1489c05-b2d2-48a3-8fdf-0a0f6ca8d753",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const comments = pm.response.json();",
+                  "",
+                  "pm.test('Returns exactly 5 comments (1 post = 5 comments contract)', () => {",
+                  "    pm.expect(comments).to.have.lengthOf(5);",
+                  "});",
+                  "",
+                  "pm.test('Every comment belongs to postId 1', () => {",
+                  "    comments.forEach(c => pm.expect(c.postId).to.eql(1));",
+                  "});",
+                  "",
+                  "pm.test('Each comment has required fields with correct types', () => {",
+                  "    comments.forEach(c => {",
+                  "        pm.expect(c).to.include.all.keys('postId', 'id', 'name', 'email', 'body');",
+                  "        pm.expect(c.email).to.match(/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/);",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET \u2014 Nested comments (/posts/1/comments)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/posts/1/comments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "posts",
+                "1",
+                "comments"
+              ]
+            },
+            "description": "Same data as ?postId=1, accessed via nested path. Should match filter result."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "8e6d04e8-9246-40d6-9264-42bc7aa94c4e",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const comments = pm.response.json();",
+                  "",
+                  "pm.test('Nested path returns the same 5 comments', () => {",
+                  "    pm.expect(comments).to.have.lengthOf(5);",
+                  "    comments.forEach(c => pm.expect(c.postId).to.eql(1));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET \u2014 Posts filtered by userId (?userId=1)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/posts?userId=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "posts"
+              ],
+              "query": [
+                {
+                  "key": "userId",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "JSONPlaceholder has 10 posts per user across 10 users (100 total)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "89789b8f-06e9-496d-883a-d55fddd3cce6",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const posts = pm.response.json();",
+                  "",
+                  "pm.test('User 1 has exactly 10 posts', () => pm.expect(posts).to.have.lengthOf(10));",
+                  "",
+                  "pm.test('Every returned post belongs to userId 1', () => {",
+                  "    posts.forEach(p => pm.expect(p.userId).to.eql(1));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Users",
+      "description": "User collection + deep-nested fields.",
+      "item": [
+        {
+          "name": "GET \u2014 List users",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "JSONPlaceholder ships 10 fixed users."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "40f42cac-04be-4f23-bdcc-5165d8dab588",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const users = pm.response.json();",
+                  "",
+                  "pm.test('Exactly 10 users returned', () => pm.expect(users).to.have.lengthOf(10));",
+                  "",
+                  "pm.test('Every user has required top-level fields', () => {",
+                  "    users.forEach(u => {",
+                  "        pm.expect(u).to.include.all.keys('id', 'name', 'username', 'email', 'address', 'phone', 'website', 'company');",
+                  "        pm.expect(u.email).to.match(/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/);",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET \u2014 Single user with nested address & company",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "1"
+              ]
+            },
+            "description": "Validates deep-nested objects (address.geo, company)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "c733e14e-1efd-4ae1-b2b0-23b8b3031109",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const user = pm.response.json();",
+                  "",
+                  "pm.test('User id is 1', () => pm.expect(user.id).to.eql(1));",
+                  "",
+                  "pm.test('Nested address.geo has lat and lng', () => {",
+                  "    pm.expect(user.address).to.have.property('geo');",
+                  "    pm.expect(user.address.geo).to.have.all.keys('lat', 'lng');",
+                  "});",
+                  "",
+                  "pm.test('Company has a name', () => {",
+                  "    pm.expect(user.company).to.have.property('name').that.is.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Non-Functional",
+      "description": "Performance sanity and strict type validation.",
+      "item": [
+        {
+          "name": "GET \u2014 Photos (large payload, 5000 items)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/photos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "photos"
+              ]
+            },
+            "description": "Large-payload performance sanity. ~600KB response."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "c2dd9388-b9af-4e9c-a3e8-99503f9ca8af",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('Response time < 5000ms for 5000-item payload', () => {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "",
+                  "const photos = pm.response.json();",
+                  "",
+                  "pm.test('Returns exactly 5000 photos', () => pm.expect(photos).to.have.lengthOf(5000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET \u2014 Todos (boolean field validation)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/todos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "todos"
+              ]
+            },
+            "description": "Validates that `completed` is strictly boolean across all 200 todos."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "a5769a90-5026-4d77-91a8-605887614e9b",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const todos = pm.response.json();",
+                  "",
+                  "pm.test('Returns 200 todos', () => pm.expect(todos).to.have.lengthOf(200));",
+                  "",
+                  "pm.test('Every todo has a strict boolean `completed` field', () => {",
+                  "    todos.forEach(t => pm.expect(t.completed).to.be.a('boolean'));",
+                  "});",
+                  "",
+                  "pm.test('Has a mix of completed/incomplete (at least one of each)', () => {",
+                  "    const done = todos.filter(t => t.completed).length;",
+                  "    pm.expect(done).to.be.above(0);",
+                  "    pm.expect(done).to.be.below(todos.length);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "id": "8178de11-5964-4e56-bb60-4ff831d132b3",
+        "type": "text/javascript",
+        "exec": [
+          "// Sanity assertion that runs on every request in the collection",
+          "pm.test('Response has a valid HTTP status code', () => {",
+          "    pm.expect(pm.response.code).to.be.within(100, 599);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "first_post_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "new_post_id",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}

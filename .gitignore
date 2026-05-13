@@ -1,0 +1,35 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+
+# Spotlight & thumbnails
+.Spotlight-V100
+.Trashes
+
+# Python (for build scripts)
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+
+# Postman / Newman generated reports (keep this folder lean)
+newman-report.html
+newman-report*.html
+
+# Editor folders
+.vscode/
+.idea/
+
+# OS files
+Thumbs.db
+desktop.ini
+
+# Old / duplicate folder (we moved screenshot to screenshots/)
+APItest/
